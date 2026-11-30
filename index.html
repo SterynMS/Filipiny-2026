@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filipiny 26">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b2b33">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Filipiny 2026</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0b2b33,#14505c 60%,#1f6f70);color:#fff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
+.box{width:100%;max-width:360px;text-align:center}
+h1{font-size:28px;margin:0 0 6px}
+p{opacity:.85;margin:0 0 18px;font-size:14.5px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:14px;border-radius:12px;border:0;margin-bottom:10px}
+button{width:100%;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;background:#ffd8a8;color:#0b2b33}
+#msg{min-height:22px;margin-top:12px;font-size:14px;color:#ffd8a8}
+.spin{opacity:.8}
+</style></head><body>
+<div class="box" id="box"><h1>🌴 Filipiny 2026</h1><p class="spin" id="st">Ładuję…</p></div>
+<script>
+(function(){
+var b64=function(s){var bin=atob(s),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;};
+var toB64=function(buf){var a=new Uint8Array(buf),s='';for(var i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+var LS='fil26-key';var LP='fil26-who';
+function who(){try{return localStorage.getItem(LP);}catch(e){return null;}}
+function setWho(w){try{localStorage.setItem(LP,w);}catch(e){}}
+function getStored(){try{return localStorage.getItem(LS);}catch(e){return null;}}
+function store(k){try{localStorage.setItem(LS,k);}catch(e){}}
+function forget(){try{localStorage.removeItem(LS);}catch(e){}}
+function loadData(){
+  var ctrl=new AbortController();var t=setTimeout(function(){ctrl.abort();},10000);
+  var f='data-'+(who()||'m')+'.enc';
+  return fetch(f+'?t='+Date.now(),{cache:'no-store',signal:ctrl.signal}).then(function(r){
+      clearTimeout(t);if(!r.ok)throw 0;
+      var cl=r.clone();
+      return caches.open('fil26-data').then(function(c){return c.put(f,cl);}).catch(function(){}).then(function(){return r.json();}).then(function(j){j._online=true;return j;});
+    })
+   .catch(function(){clearTimeout(t);return caches.open('fil26-data').then(function(c){return c.match(f);}).then(function(r){if(!r)throw new Error('brak danych offline');return r.json().then(function(j){j._online=false;return j;});});});
+}
+function decrypt(d,rawKeyB64){
+  return crypto.subtle.importKey('raw',b64(rawKeyB64),{name:'AES-GCM'},false,['decrypt'])
+   .then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},k,b64(d.ct));})
+   .then(function(pt){return new TextDecoder().decode(pt);});
+}
+function derive(pw,d){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits'])
+   .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(d.salt),iterations:d.it,hash:'SHA-256'},k,256);})
+   .then(toB64);
+}
+function show(html,d){
+  var note=d._online?'':'<div style="position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:50;background:#3a2c10;color:#f0c069;border-radius:10px;padding:8px 12px;font:13px -apple-system,sans-serif;text-align:center">📴 Offline — dane z '+d.updated+'. Zaktualizują się same po złapaniu internetu.</div>';
+  var reload='<script>(function(){var t=Date.now();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&Date.now()-t>20*60*1000&&navigator.onLine){location.reload();}});window.addEventListener("online",function(){if(Date.now()-t>60*1000)location.reload();});})();<\/script>';
+  html=html.replace('</body>',note+reload+'</body>');
+  document.open();document.write(html);document.close();
+}
+function askPassword(d,err){
+  var box=document.getElementById('box');
+  box.innerHTML='<h1>🌴 Filipiny 2026</h1><p>Kto korzysta z tego telefonu? (bilety imienne) — i hasło apki. Tylko raz.</p><form id="f"><div style="display:flex;gap:8px;margin-bottom:10px"><label style="flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:12px;cursor:pointer"><input type="radio" name="w" value="m" checked> Michał</label><label style="flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:12px;cursor:pointer"><input type="radio" name="w" value="j"> Justyna</label></div><input id="pw" type="password" autocomplete="current-password" placeholder="Hasło" autofocus><button>Otwórz</button></form><div id="msg">'+(err||'')+'</div>';
+  document.getElementById('f').addEventListener('submit',function(ev){
+    ev.preventDefault();var pw=document.getElementById('pw').value.trim();var w=(document.querySelector('input[name=w]:checked')||{}).value||'m';document.getElementById('msg').textContent='Sprawdzam…';
+    var prev=who();setWho(w);
+    (w!==prev?loadData():Promise.resolve(d)).then(function(d2){return derive(pw,d2).then(function(k){return decrypt(d2,k).then(function(h){store(k);show(h,d2);});});})
+     .catch(function(){document.getElementById('msg').textContent='Złe hasło — spróbuj jeszcze raz.';});
+  });
+}
+loadData().then(function(d){
+  var k=getStored();
+  if(!k){askPassword(d);return;}
+  decrypt(d,k).then(function(h){show(h,d);}).catch(function(){forget();askPassword(d,'Hasło się zmieniło — wpisz nowe.');});
+}).catch(function(e){
+  document.getElementById('st').textContent='Brak internetu i brak zapisanych danych. Otwórz apkę raz z internetem.';
+});
+})();
+</script></body></html>
